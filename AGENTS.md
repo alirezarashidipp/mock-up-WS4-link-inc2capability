@@ -1,0 +1,9 @@
+# Working on this project
+
+This Python workflow links classified incidents to all applicable entries in an Excel capability catalogue. See [the run guide](docs/linking.md) for input formats, provider configuration and usage.
+
+- Start from `linking_cap.py` in the project root. Keep the sequence of reading, selecting fields, matching and writing visible. Keep CSV input in `app/read_incidents.py`, Excel input in `app/read_capabilities.py` and CSV output in `app/save_results.py`. Use plainly named functions and the provider context manager in `app/llm_connection.py`.
+- Keep the full source row local. Construct the incident portion of each request from `llm_incident_columns` in `config.yaml` and send each selected field as column_name, definition and value. Send the current capability batch as columns and aligned rows, with its field descriptions under field_definitions.capability. Keep credentials in the environment or the project-root `.env`. Use synthetic inputs and a simulated client for offline tests.
+- Edit the matching prompt under `system_prompt` in the project-root `prompt.yml`. Keep the Pydantic schemas in `app/schema.py`. Keep the structured call in `app/matching.py` using `client.chat.completions.parse` with `store=False`. Assess every catalogue entry for each incident that has evidence. Send the original Excel `Index` and the assessment fields. Keep `Capability_ID` local. Validate each returned integer against the current request, then copy the matching source row's `Capability_ID` into the result. A request batch bounds the workload per call.
+- Preserve the original CSV headers, order and values. Append exactly `ai_capability_id` and `ai_capability_id_rationale`. Write one row per match and keep an unmatched source row once with empty result cells.
+- Exercise changes with `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v`. Keep the run guide consistent with changes to the config, prompt or output contract.

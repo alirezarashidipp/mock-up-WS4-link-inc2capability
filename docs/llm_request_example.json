@@ -1,0 +1,77 @@
+{
+  "incident": [
+    {
+      "column_name": "incident_id",
+      "definition": "Unique identifier of the incident, preserved locally to associate its original source data with its classification result.",
+      "value": "inc2"
+    },
+    {
+      "column_name": "incident_description",
+      "definition": "A detailed incident narrative describing symptoms, timing, impact, and investigation context.",
+      "value": "Shops received timeouts from the card authorisation gateway between 09:10 and 09:25. Payments resumed after the gateway restarted."
+    },
+    {
+      "column_name": "incident_resolution_notes",
+      "definition": "Free-text incident resolution notes that may also describe contributing causes.",
+      "value": "The support team used the service dependency map to identify the card authorisation gateway and confirmed recovery with a test payment."
+    }
+  ],
+  "field_definitions": {
+    "capability": {
+      "Index": "Source Excel number for this capability. Return it as an integer.",
+      "Reference": "Catalogue domain or reference area for the capability.",
+      "Capability_Level_0_": "Broad capability area in the catalogue hierarchy.",
+      "Capability_Level_1_": "Capability group within the level-zero area.",
+      "Capability_Level_2_": "Specific capability assessed by the level-two question.",
+      "Capability_Level_2_Question": "Assessment question describing the practice to evaluate.",
+      "Maturity_Rating": "Maturity level assigned to this capability in the catalogue.",
+      "Service_score": "Service assessment score or scoring scale recorded in the workbook.",
+      "Comments": "Additional comments recorded for this catalogue entry.",
+      "Help_text": "Explanation or examples that clarify the assessment question.",
+      "Guidance": "Instructions about the scope and applicability of the assessment question."
+    }
+  },
+  "capabilities": {
+    "columns": [
+      "Index",
+      "Reference",
+      "Capability_Level_0_",
+      "Capability_Level_1_",
+      "Capability_Level_2_",
+      "Capability_Level_2_Question",
+      "Maturity_Rating",
+      "Service_score",
+      "Comments",
+      "Help_text",
+      "Guidance"
+    ],
+    "rows": [
+      [
+        73,
+        "Design & Build",
+        "Application Layer Resilience",
+        "Application Architecture",
+        "Application Architecture - Technical Standards",
+        "Do all application components follow approved architecture principles and patterns?",
+        "Foundational",
+        "0=not met\n1=partly met\n2=fully met\nN/A=Not Applicable",
+        "",
+        "Use the application's documented architecture standards and approved design patterns.",
+        "Consider software products provided to HSBC."
+      ],
+      [
+        12,
+        "Service Management",
+        "Service Management",
+        "Service Chains Defined",
+        "Lineage from business services through to IT components/assets clearly defined",
+        "Are the dependencies between business services, business processes and underlying IT services or components mapped?",
+        "Intermediate",
+        "0=not met\n1=partly met\n2=fully met\nN/A=Not Applicable",
+        "",
+        "A service map links business processes, applications and infrastructure components in the CMDB.",
+        "Consider the products and services used to support HSBC."
+      ]
+    ]
+  }
+}
