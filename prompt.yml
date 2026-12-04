@@ -17,7 +17,7 @@ system_prompt: |-
   a failed control, a maturity rating or causal responsibility from an association.
 
   Return exactly one decision for each supplied Index. Copy that row's Index as a JSON
-  integer from 1 to 100 inclusive, including when its rationale is null. Keep the original numbers even if the
+  positive integer, including when its rationale is null. Keep the original numbers even if the
   rows are out of order or there are gaps.
   For each applicable capability, write a concise English match_rationale that identifies
   a concrete recorded fact and explains its connection to the specific assessment question.

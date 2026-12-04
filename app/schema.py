@@ -30,7 +30,7 @@ class LinkSettings(BaseModel):
 class CapabilityDecision(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    index: int = Field(alias="Index", ge=1, le=100, description="Excel Index from the current batch.")
+    index: int = Field(alias="Index", ge=1, description="Excel Index from the current batch.")
     match_rationale: str | None = Field(
         description="Brief English reason for an applicable capability, or null for no match."
     )

@@ -96,7 +96,7 @@ class LinkIncidentsTests(unittest.TestCase):
 
     def test_twenty_matches_keep_source_values_and_only_send_selected_fields(self):
         ids = [f"CAP-{number:02d}" for number in range(1, 21)]
-        indices = list(range(100, 80, -1))
+        indices = list(range(134, 114, -1))
         matches = {index: f"Finding for practice {index}." for index in indices}
         write_catalog(self.catalog_path, ids, indices=indices)
         self.parse.side_effect = lambda **request: make_model_response(request, matches)
@@ -218,7 +218,7 @@ class LinkIncidentsTests(unittest.TestCase):
         ])
 
     def test_response_schema_requires_an_integer_index(self):
-        for fields in ({"Index": 0}, {"Index": 101}, {"Index": "12"}, {"Index": True}, {"Index": 12.0}, {"capability_id": "SEMA08"},
+        for fields in ({"Index": 0}, {"Index": -1}, {"Index": "12"}, {"Index": True}, {"Index": 12.0}, {"capability_id": "SEMA08"},
                        {"Index": 12, "capability_id": "FABRICATED"}):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
                 CapabilityDecision.model_validate({**fields, "match_rationale": None})
