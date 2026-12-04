@@ -14,15 +14,8 @@ def match_incident(client, model, temperature, fields, capabilities, settings):
         batch = capabilities[start:start + size]
         reasons = ask_batch(client, model, temperature, fields, batch, settings)
 
-        missing = [row for row in batch if row["Index"] not in reasons]
-        if missing:
-            reasons.update(ask_batch(client, model, temperature, fields, missing, settings))
-
         for row in batch:
-            index = row["Index"]
-            if index not in reasons:
-                raise ValueError(f"Missing decision for Index {index} after retry.")
-            reason = reasons[index]
+            reason = reasons.get(row["Index"])
             if reason:
                 matches.append({"capability_id": row["Capability_ID"], "match_rationale": reason})
     return matches
@@ -75,10 +68,8 @@ def reasons_by_index(decisions, rows):
             raise ValueError(f"Index {index} was not in the current request.")
         if index in reasons:
             raise ValueError(f"Duplicate model decision for Index {index}.")
-        reason = decision.match_rationale
-        if reason is not None:
-            reason = reason.strip()
-            if not reason:
-                raise ValueError(f"Empty match rationale for Index {index}.")
+        reason = decision.match_rationale.strip()
+        if not reason:
+            raise ValueError(f"Empty match rationale for Index {index}.")
         reasons[index] = reason
     return reasons

@@ -31,8 +31,8 @@ class CapabilityDecision(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     index: int = Field(alias="Index", ge=1, description="Excel Index from the current batch.")
-    match_rationale: str | None = Field(
-        description="Brief English reason for an applicable capability, or null for no match."
+    match_rationale: str = Field(
+        description="Brief English reason linking incident evidence to this capability."
     )
 
 
@@ -40,5 +40,5 @@ class BatchResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     decisions: list[CapabilityDecision] = Field(
-        description="One decision for every capability supplied in this request."
+        description="Only matches with confidence above 80%. Return an empty list if none qualify."
     )

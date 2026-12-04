@@ -63,8 +63,8 @@ The default result is `data/output/INCIDENT_CAPABILITY_MATCHES.csv`. To use diff
 
 1. The workflow keeps the complete source row locally and selects the incident fields listed in the config.
 2. The model assesses one incident against successive catalogue batches. `capability_batch_size` defaults to 15 and controls how many catalogue records go into a request. The number of matches across the whole catalogue can range from zero to the full catalogue size.
-3. The system message comes from `system_prompt` in the project-root `prompt.yml`. The user message contains the selected incident fields and one table of candidate capabilities. The request format is illustrated below. The prompt asks for a decision per supplied `Index`. An applicable capability gets a short English rationale grounded in a specific incident fact. The model uses JSON null for an unsupported match. Catalogue questions and guidance define the capability's scope.
-4. The code calls `client.chat.completions.parse` with `response_format=BatchResponse`, the configured temperature and `store=False`. Pydantic parses the response into a list named `decisions`. Each decision contains a positive integer `Index` and a `match_rationale`. The linker checks each index against the rows in that request. It retries omitted indices once using their original Excel numbers. For each match, it takes `Capability_ID` from the corresponding source row and writes the results in workbook order. Repeated or unexpected indices, failed requests and decisions still missing after the retry stop the run. It writes a temporary file and replaces the destination after a successful run.
+3. The system message comes from `system_prompt` in the project-root `prompt.yml`. The user message contains the selected incident fields and one table of candidate capabilities. The request format is illustrated below. The model assesses every row and returns only matches for which its own confidence exceeds 80%. An applicable capability gets a short English rationale grounded in a specific incident fact. An empty decisions list means no capability qualified. Catalogue questions and guidance define the capability's scope.
+4. The code calls `client.chat.completions.parse` with `response_format=BatchResponse`, the configured temperature and `store=False`. Pydantic parses the response into a list named `decisions`. Each decision contains a positive integer `Index` and a `match_rationale`. The linker checks each index against the rows in that request. Omitted indices are skipped. For each match, it takes `Capability_ID` from the corresponding source row and writes the results in workbook order. Repeated or unexpected indices, empty rationales and failed requests stop the run. It writes a temporary file and replaces the destination after a successful run.
 5. A source row with eight matches appears eight times, once per capability. A source row with zero matches appears once with both AI columns empty. The same empty-result rule applies when all selected incident values are blank.
 
 ## Model request example
@@ -80,7 +80,6 @@ Example model response for `inc2` when the recorded use of the dependency map su
 ```json
 {
   "decisions": [
-    {"Index": 73, "match_rationale": null},
     {"Index": 12, "match_rationale": "Support used the service dependency map to identify the affected card authorisation gateway."}
   ]
 }
@@ -106,11 +105,11 @@ incident_id,incident_description,local_note,ai_capability_id,ai_capability_id_ra
 The offline tests in `tests/test_linking.py` cover the following cases.
 
 - Twenty matches span three requests. Each request contains only the selected incident field and its definition, and uses the prompt from `prompt.yml`. The CSV retains the full source row on every match.
-- A missing decision is retried with its original Excel index. Matches stay in workbook order even if the model replies in a different order.
+- A partial list of matches completes the batch in one request. Matches stay in workbook order even if the model replies in a different order.
 - An explicitly selected incident ID travels with its definition and value. Additional fields keep their values and positions when definitions are unavailable.
 - An incident with zero matches appears once with two empty result cells.
 - A transposed capability workbook produces the expected match.
-- The response schema requires an integer `Index`. A repeated index or one outside the current request stops the run, including during a retry.
+- The response schema requires an integer `Index`. A repeated index or one outside the current request stops the run.
 - A failure in a later batch preserves the previously completed output file.
 
 Run the tests from the project root. They create disposable input files and use a simulated model.

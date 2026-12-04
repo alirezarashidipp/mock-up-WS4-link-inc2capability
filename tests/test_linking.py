@@ -41,8 +41,8 @@ def make_model_response(request, matches, indices=None):
         payload = json.loads(request["messages"][1]["content"])
         table = payload["capabilities"]
         index_column = table["columns"].index("Index")
-        indices = [row[index_column] for row in table["rows"]]
-    decisions = [{"Index": index, "match_rationale": matches.get(index)} for index in indices]
+        indices = [row[index_column] for row in table["rows"] if row[index_column] in matches]
+    decisions = [{"Index": index, "match_rationale": matches[index]} for index in indices]
 
     schema = request["response_format"]
     parsed = schema.model_validate({"decisions": decisions})
@@ -143,7 +143,7 @@ class LinkIncidentsTests(unittest.TestCase):
         self.assertEqual(sizes, [7, 7, 6])
         self.assertEqual(numbers, indices)
 
-    def test_only_missing_index_is_retried_and_keeps_its_catalogue_position(self):
+    def test_only_returned_matches_are_saved_in_catalogue_order(self):
         write_catalog(self.catalog_path, ["A", "B", "C"], indices=[91, 7, 55])
         matches = {91: "First reason.", 7: "Second reason.", 55: "Third reason."}
         batches = []
@@ -159,10 +159,9 @@ class LinkIncidentsTests(unittest.TestCase):
         self.parse.side_effect = reply
         self.run_workflow()
 
-        self.assertEqual(batches, [[91, 7, 55], [7]])
+        self.assertEqual(batches, [[91, 7, 55]])
         self.assertEqual(self.read_output()[1:], [
             self.source_values + ["A", "First reason."],
-            self.source_values + ["B", "Second reason."],
             self.source_values + ["C", "Third reason."],
         ])
 
@@ -221,7 +220,7 @@ class LinkIncidentsTests(unittest.TestCase):
         for fields in ({"Index": 0}, {"Index": -1}, {"Index": "12"}, {"Index": True}, {"Index": 12.0}, {"capability_id": "SEMA08"},
                        {"Index": 12, "capability_id": "FABRICATED"}):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
-                CapabilityDecision.model_validate({**fields, "match_rationale": None})
+                CapabilityDecision.model_validate({**fields, "match_rationale": "Evidence."})
 
     def test_duplicate_and_unrequested_model_indices_are_rejected(self):
         write_catalog(self.catalog_path, ["CAP-A", "CAP-B"], indices=[12, 73])
@@ -229,19 +228,14 @@ class LinkIncidentsTests(unittest.TestCase):
         self.output_path.write_bytes(previous_file)
         for indices, message in (([12, 12], "Duplicate model decision"), ([12, 55], "not in the current request")):
             with self.subTest(indices=indices):
-                self.parse.side_effect = lambda **request: make_model_response(request, {}, indices)
+                self.parse.side_effect = lambda **request: make_model_response(request, dict.fromkeys(indices, "Evidence."), indices)
                 with self.assertRaisesRegex(ValueError, message):
                     self.run_workflow()
                 self.assertEqual(self.output_path.read_bytes(), previous_file)
 
-    def test_retry_rejects_an_index_already_answered(self):
-        write_catalog(self.catalog_path, ["CAP-A", "CAP-B"], indices=[12, 73])
-        self.parse.side_effect = lambda **request: make_model_response(request, {}, [12])
-
-        with self.assertRaisesRegex(ValueError, "Index 12 was not in the current request"):
-            self.run_workflow()
-        self.assertEqual(self.parse.call_count, 2)
-        self.assertFalse(self.output_path.exists())
+    def test_returned_match_requires_a_rationale(self):
+        with self.assertRaises(ValidationError):
+            CapabilityDecision.model_validate({"Index": 12, "match_rationale": None})
 
     def test_failure_in_later_batch_preserves_previous_output(self):
         ids = [f"CAP-{number}" for number in range(8)]

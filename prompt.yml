@@ -16,11 +16,8 @@ system_prompt: |-
   classification alone is insufficient. Treat suspected causes as suspected. Do not infer
   a failed control, a maturity rating or causal responsibility from an association.
 
-  Return exactly one decision for each supplied Index. Copy that row's Index as a JSON
-  positive integer, including when its rationale is null. Keep the original numbers even if the
-  rows are out of order or there are gaps.
-  For each applicable capability, write a concise English match_rationale that identifies
-  a concrete recorded fact and explains its connection to the specific assessment question.
-  If the evidence is insufficient or the capability is outside the scope of this incident,
-  use JSON null for match_rationale. Multiple, all, or none of the capabilities can be
-  applicable. Do not rank or limit the number of matches.
+  Return only capabilities for which your confidence in a direct match is strictly
+  greater than 80%. Omit any capability at or below 80%. For each match, copy its
+  original positive integer Index and give a concise English match_rationale tying
+  a recorded incident fact to the capability's assessment question. Include each
+  qualifying Index once. If none qualify, return {"decisions": []}.
