@@ -237,14 +237,17 @@ class LinkIncidentsTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             CapabilityDecision.model_validate({"Index": 12, "match_rationale": None})
 
-    def test_failure_in_later_batch_preserves_previous_output(self):
+    def test_first_batch_is_saved_before_next_request_and_survives_failure(self):
         ids = [f"CAP-{number}" for number in range(8)]
         write_catalog(self.catalog_path, ids)
         previous_file = b"previous,completed,output\r\n"
         self.output_path.write_bytes(previous_file)
 
+        expected = [SOURCE_COLUMNS + RESULT_COLUMNS, self.source_values + ["CAP-0", "Example evidence."]]
+
         def fail_after_first_batch(**request):
             if self.parse.call_count > 1:
+                self.assertEqual(self.read_output(), expected)
                 raise RuntimeError("Synthetic provider failure")
             return make_model_response(request, {1: "Example evidence."})
 
@@ -252,7 +255,7 @@ class LinkIncidentsTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.run_workflow()
 
-        self.assertEqual(self.output_path.read_bytes(), previous_file)
+        self.assertEqual(self.read_output(), expected)
 
 
 if __name__ == "__main__":

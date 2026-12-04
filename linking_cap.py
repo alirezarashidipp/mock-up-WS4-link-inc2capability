@@ -4,7 +4,7 @@ from pathlib import Path
 import yaml
 
 from app.llm_connection import llm_connection
-from app.matching import match_incident
+from app.matching import match_batches
 from app.read_capabilities import read_capabilities
 from app.read_incidents import read_incidents
 from app.save_results import save_results
@@ -30,8 +30,7 @@ def run_linking(incident_path: Path, catalog_path: Path, output_path: Path, conf
     capabilities = read_capabilities(catalog_path)
     headers, incidents = read_incidents(incident_path)
 
-    # shortcut: keep PoC rows and matches in memory, switch to streaming for larger runs.
-    results = []
+    first_batch = True
     match_count = 0
     with llm_connection() as (llm_client, model, temperature):
         for incident in incidents:
@@ -39,11 +38,24 @@ def run_linking(incident_path: Path, catalog_path: Path, output_path: Path, conf
                 {"column_name": name, "definition": settings.definitions.get(name), "value": incident[name]}
                 for name in settings.llm_incident_columns
             ]
-            matches = match_incident(llm_client, model, temperature, fields, capabilities, settings)
-            results.append((incident, matches))
-            match_count += len(matches)
+            incident_matches = 0
+            for matches in match_batches(llm_client, model, temperature, fields, capabilities, settings):
+                rows = [
+                    {**incident, "ai_capability_id": match["capability_id"],
+                     "ai_capability_id_rationale": match["match_rationale"]}
+                    for match in matches
+                ]
+                save_results(output_path, headers, rows, first_batch=first_batch)
+                first_batch = False
+                incident_matches += len(matches)
 
-    save_results(output_path, headers, results)
+            if incident_matches == 0:
+                save_results(output_path, headers, [incident], first_batch=first_batch)
+                first_batch = False
+            match_count += incident_matches
+
+    if first_batch:
+        save_results(output_path, headers, [], first_batch=True)
     return len(incidents), match_count
 
 

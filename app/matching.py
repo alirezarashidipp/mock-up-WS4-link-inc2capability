@@ -4,21 +4,21 @@ from app.read_capabilities import field_key
 from app.schema import BatchResponse, SYSTEM_PROMPT
 
 
-def match_incident(client, model, temperature, fields, capabilities, settings):
+def match_batches(client, model, temperature, fields, capabilities, settings):
     if not any(field["value"].strip() for field in fields):
-        return []
+        return
 
-    matches = []
     size = settings.capability_batch_size
     for start in range(0, len(capabilities), size):
         batch = capabilities[start:start + size]
         reasons = ask_batch(client, model, temperature, fields, batch, settings)
 
+        matches = []
         for row in batch:
             reason = reasons.get(row["Index"])
             if reason:
                 matches.append({"capability_id": row["Capability_ID"], "match_rationale": reason})
-    return matches
+        yield matches
 
 
 def request_structured_response(client, model, payload, prompt, temperature, schema):
