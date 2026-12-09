@@ -4,72 +4,96 @@ from app.read_capabilities import field_key
 from app.schema import BatchResponse, SYSTEM_PROMPT
 
 
+def select_incident_fields(incident, settings):
+    fields = []
+    for name in settings.llm_incident_columns:
+        fields.append({
+            "column_name": name,
+            "definition": settings.definitions.get(name),
+            "value": incident[name],
+        })
+    return fields
+
+
 def match_batches(client, model, temperature, fields, capabilities, settings):
+    """Yield one list of validated matches per catalogue batch."""
     if not any(field["value"].strip() for field in fields):
         return
 
-    size = settings.capability_batch_size
-    for start in range(0, len(capabilities), size):
-        batch = capabilities[start:start + size]
-        reasons = ask_batch(client, model, temperature, fields, batch, settings)
-
-        matches = []
-        for row in batch:
-            reason = reasons.get(row["Index"])
-            if reason:
-                matches.append({"capability_id": row["Capability_ID"], "match_rationale": reason})
-        yield matches
+    batch_size = settings.capability_batch_size
+    for start in range(0, len(capabilities), batch_size):
+        batch = capabilities[start:start + batch_size]
+        payload = build_batch_payload(fields, batch, settings.capability_field_definitions)
+        decisions = request_decisions(client, model, temperature, payload)
+        yield collect_matches(batch, decisions)
 
 
-def request_structured_response(client, model, payload, prompt, temperature, schema):
+def build_batch_payload(fields, batch, field_definitions):
+    columns = ["Index"]
+    for name in batch[0]:
+        if name not in ("Index", "Capability_ID"):
+            columns.append(name)
+
+    descriptions = {"index": "Source Excel number for this capability. Return it as an integer."}
+    for name, description in field_definitions.items():
+        descriptions[field_key(name)] = description
+    column_definitions = {name: descriptions.get(field_key(name)) for name in columns}
+
+    rows = []
+    for capability in batch:
+        rows.append([capability[name] for name in columns])
+
+    return {
+        "incident": fields,
+        "field_definitions": {"capability": column_definitions},
+        "capabilities": {"columns": columns, "rows": rows},
+    }
+
+
+def request_decisions(client, model, temperature, payload):
     response = client.chat.completions.parse(
         model=model,
         messages=[
-            {"role": "system", "content": prompt},
+            {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)},
         ],
-        response_format=schema,
+        response_format=BatchResponse,
         temperature=temperature,
         store=False,
     )
     if not response.choices:
         raise ValueError("The model returned no completion choices.")
+
     choice = response.choices[0]
     if choice.message.refusal:
         raise ValueError("The model refused this matching request.")
     if choice.finish_reason != "stop" or choice.message.parsed is None:
         raise ValueError(f"Incomplete structured response (finish reason: {choice.finish_reason}).")
-    return choice.message.parsed
+    return choice.message.parsed.decisions
 
 
-def ask_batch(client, model, temperature, fields, batch, settings):
-    columns = ["Index"] + [name for name in batch[0] if name not in ("Index", "Capability_ID")]
-    descriptions = {field_key(name): text for name, text in settings.capability_field_definitions.items()}
-    descriptions.setdefault("index", "Source Excel number for this capability. Return it as an integer.")
-    payload = {
-        "incident": fields,
-        "field_definitions": {"capability": {name: descriptions.get(field_key(name)) for name in columns}},
-        "capabilities": {
-            "columns": columns,
-            "rows": [[row[name] for name in columns] for row in batch],
-        },
-    }
-    response = request_structured_response(client, model, payload, SYSTEM_PROMPT, temperature, BatchResponse)
-    return reasons_by_index(response.decisions, batch)
-
-
-def reasons_by_index(decisions, rows):
-    """Keep one reason per Excel index supplied in this request."""
-    allowed = {row["Index"] for row in rows}
-    reasons = {}
+def collect_matches(batch, decisions):
+    """Validate the model's indices, then return local IDs in workbook order."""
+    batch_indices = {row["Index"] for row in batch}
+    reasons_by_index = {}
     for decision in decisions:
         index = decision.index
-        if index not in allowed:
+        if index not in batch_indices:
             raise ValueError(f"Index {index} was not in the current request.")
-        if index in reasons:
+        if index in reasons_by_index:
             raise ValueError(f"Duplicate model decision for Index {index}.")
+
         reason = decision.match_rationale.strip()
         if not reason:
             raise ValueError(f"Empty match rationale for Index {index}.")
-        reasons[index] = reason
-    return reasons
+        reasons_by_index[index] = reason
+
+    matches = []
+    for row in batch:
+        index = row["Index"]
+        if index in reasons_by_index:
+            matches.append({
+                "capability_id": row["Capability_ID"],
+                "match_rationale": reasons_by_index[index],
+            })
+    return matches

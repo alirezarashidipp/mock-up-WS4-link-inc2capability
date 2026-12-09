@@ -4,6 +4,16 @@ import csv
 RESULT_COLUMNS = ["ai_capability_id", "ai_capability_id_rationale"]
 
 
+def build_result_rows(incident, matches):
+    rows = []
+    for match in matches:
+        row = incident.copy()
+        row["ai_capability_id"] = match["capability_id"]
+        row["ai_capability_id_rationale"] = match["match_rationale"]
+        rows.append(row)
+    return rows
+
+
 def save_results(path, headers, rows, *, first_batch):
     """Close the CSV after each batch so the results are visible immediately."""
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -2,7 +2,7 @@
   "incident": [
     {
       "column_name": "incident_id",
-      "definition": "Unique identifier of the incident, preserved locally to associate its original source data with its classification result.",
+      "definition": null,
       "value": "inc2"
     },
     {

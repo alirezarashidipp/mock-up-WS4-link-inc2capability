@@ -4,7 +4,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 
-PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompt.yml"
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "v1.yml"
 
 
 def read_system_prompt(path: Path) -> str:

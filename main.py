@@ -4,10 +4,10 @@ from pathlib import Path
 import yaml
 
 from app.llm_connection import llm_connection
-from app.matching import match_batches
+from app.matching import match_batches, select_incident_fields
 from app.read_capabilities import read_capabilities
 from app.read_incidents import read_incidents
-from app.save_results import save_results
+from app.save_results import build_result_rows, save_results
 from app.schema import LinkSettings, PROMPT_FILE
 
 
@@ -15,7 +15,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 INCIDENT_CSV = PROJECT_DIR / "data/input/CLASSIFIED_INCIDENTS.csv"
 CAPABILITY_EXCEL = PROJECT_DIR / "data/input/CAPABILITY_ALL.xlsx"
 OUTPUT_CSV = PROJECT_DIR / "data/output/INCIDENT_CAPABILITY_MATCHES.csv"
-CONFIG_FILE = PROJECT_DIR / "config.yaml"
+CONFIG_FILE = PROJECT_DIR / "config/config.yaml"
 
 
 def run_linking(incident_path: Path, catalog_path: Path, output_path: Path, config_path: Path):
@@ -34,17 +34,10 @@ def run_linking(incident_path: Path, catalog_path: Path, output_path: Path, conf
     match_count = 0
     with llm_connection() as (llm_client, model, temperature):
         for incident in incidents:
-            fields = [
-                {"column_name": name, "definition": settings.definitions.get(name), "value": incident[name]}
-                for name in settings.llm_incident_columns
-            ]
+            fields = select_incident_fields(incident, settings)
             incident_matches = 0
             for matches in match_batches(llm_client, model, temperature, fields, capabilities, settings):
-                rows = [
-                    {**incident, "ai_capability_id": match["capability_id"],
-                     "ai_capability_id_rationale": match["match_rationale"]}
-                    for match in matches
-                ]
+                rows = build_result_rows(incident, matches)
                 save_results(output_path, headers, rows, first_batch=first_batch)
                 first_batch = False
                 incident_matches += len(matches)

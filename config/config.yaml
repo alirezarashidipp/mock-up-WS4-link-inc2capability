@@ -1,0 +1,37 @@
+# Edit this list to select the incident values sent in each model request.
+llm_incident_columns:
+  - incident_short_description
+  - incident_description
+  - incident_business_impact
+  - incident_cause_details
+  - problem_root_cause
+  - root_cause_notes
+  - incident_work_notes
+  - incident_resolution_notes
+
+# One incident is evaluated against every catalogue entry, in batches of this size.
+capability_batch_size: 15
+
+# Descriptions for the workbook fields included in each model request.
+capability_field_definitions:
+  Index: Source Excel number for this capability. Return it as an integer.
+  Reference: Catalogue domain or reference area for the capability.
+  Capability_Level_0_: Broad capability area in the catalogue hierarchy.
+  Capability_Level_1_: Capability group within the level-zero area.
+  Capability_Level_2_: Specific capability assessed by the level-two question.
+  Capability_Level_2_Question: Assessment question describing the practice to evaluate.
+  Maturity_Rating: Maturity level assigned to this capability in the catalogue.
+  Service_score: Service assessment score or scoring scale recorded in the workbook.
+  Comments: Additional comments recorded for this catalogue entry.
+  Help_text: Explanation or examples that clarify the assessment question.
+  Guidance: Instructions about the scope and applicability of the assessment question.
+
+definitions:
+  incident_short_description: A short summary of the reported incident and its main symptoms.
+  incident_description: A detailed incident narrative describing symptoms, timing, impact, and investigation context.
+  incident_business_impact: Recorded effects of the incident on business services, transactions, customers, or regions.
+  incident_cause_details: Recorded details about suspected or established incident causes.
+  problem_root_cause: The root-cause explanation recorded on the problem record, including any stated mechanism or contributing conditions.
+  root_cause_notes: The explanation of the root cause, contributing conditions, and causal mechanism recorded on the root-cause investigation task.
+  incident_work_notes: Work-log notes recorded for the incident, potentially including operational updates, investigation observations, and impact details.
+  incident_resolution_notes: Free-text incident resolution notes that may also describe contributing causes.

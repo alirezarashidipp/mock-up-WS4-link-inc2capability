@@ -11,8 +11,8 @@ import yaml
 from openpyxl import Workbook
 from pydantic import ValidationError
 
-from app.schema import CapabilityDecision
-from linking_cap import run_linking
+from app.schema import CapabilityDecision, PROMPT_FILE
+from main import run_linking
 
 
 SOURCE_COLUMNS = ["incident_id", "incident_description", "internal_reference"]
@@ -87,7 +87,7 @@ class LinkIncidentsTests(unittest.TestCase):
 
     def run_workflow(self):
         connection = nullcontext((self.client, "offline-test-model", 0))
-        with patch("linking_cap.llm_connection", return_value=connection):
+        with patch("main.llm_connection", return_value=connection):
             run_linking(self.incident_path, self.catalog_path, self.output_path, self.config_path)
 
     def read_output(self):
@@ -108,8 +108,7 @@ class LinkIncidentsTests(unittest.TestCase):
         expected = [self.source_values + [capability_id, matches[index]] for index, capability_id in zip(indices, ids)]
         self.assertEqual(rows, expected)
 
-        prompt_path = Path(__file__).resolve().parents[1] / "prompt.yml"
-        expected_prompt = yaml.safe_load(prompt_path.read_text(encoding="utf-8-sig"))["system_prompt"]
+        expected_prompt = yaml.safe_load(PROMPT_FILE.read_text(encoding="utf-8-sig"))["system_prompt"]
         sizes = []
         numbers = []
         for call in self.parse.call_args_list:
