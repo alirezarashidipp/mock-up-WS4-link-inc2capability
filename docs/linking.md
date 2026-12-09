@@ -56,7 +56,9 @@ The default result is `data/output/INCIDENT_CAPABILITY_MATCHES.csv`. To use diff
 | Save the results CSV | `app/save_results.py` |
 | Select the active system prompt | `PROMPT_FILE` in `app/schema.py` points to the version in `prompts/` |
 | Edit the Pydantic schemas | `app/schema.py` |
-| Send batches, validate indices and look up Excel IDs | `app/matching.py` |
+| Prepare incident fields and the capability table for each request | `app/prepare_request.py` |
+| Send each batch to the model and read its structured response | `app/matching.py` |
+| Validate match decisions and look up the capability IDs | `app/match_results.py` |
 | Connect to the configured provider | `app/llm_connection.py` |
 
 The initial version is [prompts/v1.yml](../prompts/v1.yml). To revise it, copy the active file to the next numbered file (for example, `prompts/v2.yml`), edit its `system_prompt`, and point `PROMPT_FILE` to it. To use an earlier version again, point `PROMPT_FILE` back to that file.

@@ -4,7 +4,8 @@ from pathlib import Path
 import yaml
 
 from app.llm_connection import llm_connection
-from app.matching import match_batches, select_incident_fields
+from app.matching import match_batches
+from app.prepare_request import select_incident_fields
 from app.read_capabilities import read_capabilities
 from app.read_incidents import read_incidents
 from app.save_results import build_result_rows, save_results
